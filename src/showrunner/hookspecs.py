@@ -65,6 +65,19 @@ class ShowRunnerSpec:
         """
 
     @hookspec
+    def showrunner_cli(self) -> dict | None:
+        """Add a command group to the ``sr`` CLI, as ``sr <name> ...``.
+
+        Return a dict, or None to add nothing, with keys:
+            name: Group name on the command line, e.g. "theatremix" for ``sr theatremix``
+            app: A ``typer.Typer`` holding the plugin's commands
+            help: Optional help text for the group
+
+        The CLI runs without a started app, so commands read config with ``load_config()``
+        and open databases directly, not through plugin startup state.
+        """
+
+    @hookspec
     def showrunner_query(self, query_name: str, **kwargs):
         """Receive queries from the ShowRunner system.
 

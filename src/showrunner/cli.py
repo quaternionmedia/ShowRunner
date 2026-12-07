@@ -1069,5 +1069,38 @@ current-show = 1
     console.print(f"[green]Created[/green] {target}")
 
 
+def mount_plugin_clis(root: Typer, pm) -> list[str]:
+    """Mount each plugin's ``showrunner_cli`` group on *root* as ``sr <name>``.
+
+    A name already used by a built-in command or group is skipped with a warning, so a
+    plugin cannot shadow ``sr shows`` and friends. Returns the names mounted.
+    """
+    taken = {g.name for g in root.registered_groups} | {c.name for c in root.registered_commands}
+    mounted = []
+    for result in pm.hook.showrunner_cli():
+        if not result:
+            continue
+        name = result["name"]
+        if name in taken:
+            logger.warning("Plugin CLI {!r} skipped: 'sr {}' is already a command", name, name)
+            continue
+        root.add_typer(result["app"], name=name, help=result.get("help"))
+        taken.add(name)
+        mounted.append(name)
+    return mounted
+
+
+def _mount_plugin_clis() -> None:
+    try:
+        pm = _pm()
+    except Exception as exc:  # a broken config or plugin must not stop the CLI from starting
+        logger.warning("Plugin CLI groups unavailable: {}", exc)
+        return
+    mount_plugin_clis(cli, pm)
+
+
+_mount_plugin_clis()
+
+
 if __name__ == "__main__":
     cli()
