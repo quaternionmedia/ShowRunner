@@ -59,3 +59,21 @@ installation.
 | `--output, -o`      | Parent directory for the package (default: `.`) |
 | `--description, -d` | Short description for the plugin         |
 | `--no-install`      | Skip automatic `pip install -e`          |
+
+## Plugin command groups
+
+A plugin can add its own command group by implementing the `showrunner_cli` hook. It returns a Typer app, which ShowRunner mounts as `sr <name>`:
+
+```python
+@showrunner.hookimpl
+def showrunner_cli(self):
+    app = typer.Typer(help="Fog machine commands")
+
+    @app.command("test")
+    def test_fog(seconds: int = 3):
+        ...
+
+    return {"name": "fog", "app": app, "help": "Fog machine"}
+```
+
+This gives `sr fog test --seconds 5`. The CLI runs without a started app, so commands read `show.toml` with `load_config()` and open databases directly. A group whose name matches a built-in command (for example `shows`) is skipped with a warning.

@@ -65,6 +65,19 @@ class ShowRunnerSpec:
         """
 
     @hookspec
+    def showrunner_cli(self) -> dict | None:
+        """Add a command group to the ``sr`` CLI, as ``sr <name> ...``.
+
+        Return a dict, or None to add nothing, with keys:
+            name: Group name on the command line, e.g. "theatremix" for ``sr theatremix``
+            app: A ``typer.Typer`` holding the plugin's commands
+            help: Optional help text for the group
+
+        The CLI runs without a started app, so commands read config with ``load_config()``
+        and open databases directly, not through plugin startup state.
+        """
+
+    @hookspec
     def showrunner_query(self, query_name: str, **kwargs):
         """Receive queries from the ShowRunner system.
 
@@ -160,6 +173,17 @@ class ShowRunnerSpec:
         the state before an update, otherwise None. Undo, drops and renumbering call
         it too (renumbering sends one 'update' per cue whose number changed).
         Return a message if the plugin could not do what was asked; the viewer shows it.
+        """
+
+    @hookspec
+    def showrunner_group_changed(self, action, group, before) -> str | None:
+        """Called after a cue group is created, updated, deleted, or its members change.
+
+        ``action`` is 'create', 'update', 'members' or 'delete'. ``group`` is the group's
+        dict (id, name, color, parent_id, external_id, cue_ids): its new state, or for
+        'delete' the state before removal. ``before`` is the state before an update or
+        members change, otherwise None. Return a message if the plugin could not do what
+        was asked; the viewer shows it.
         """
 
     @hookspec
